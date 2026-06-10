@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Special Exam Room Extra Time Scheduler</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+        /* 列印樣式優化 */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-card {
+                border: 1px solid #e2e8f0 !important;
+                box-shadow: none !important;
+                background-color: white !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <div>
+        <!-- 頂部導覽列 -->
+        <header id="topHeader" class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-lg no-print">
+            <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 p-2.5 rounded-lg">
+                        <!-- 老師/時鐘 Icon -->
+                        <svg class="w-8 h-8 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Special Exam Room Scheduler</h1>
+                        <p class="text-sm text-blue-100 mt-0.5">Designed for extra-time students (+25% / +15%) & parallel exam schedules</p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-medium py-2 px-4 rounded-lg transition-all flex items-center gap-2 text-sm shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        Print Timetable
+                    </button>
+                    <button onclick="triggerSampleDataModal()" class="bg-yellow-500 hover:bg-yellow-600 text-slate-950 font-semibold py-2 px-4 rounded-lg transition-all text-sm shadow-sm">
+                        Load Sample Data
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 展示模式專用快捷導覽列（預設隱藏） -->
+        <div id="displayModeHeader" class="bg-slate-900 text-white py-4 px-6 shadow-md flex justify-between items-center hidden no-print">
+            <div class="flex items-center gap-3">
+                <span class="flex h-3 w-3 relative">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="font-bold tracking-wide text-lg text-slate-200">⏱️ Special Exam Room Timetable — Student Display Mode</span>
+                <span id="displayHeaderDate" class="text-sm bg-slate-800 text-slate-300 px-3 py-1 rounded-full font-medium ml-2">--</span>
+            </div>
+            <button onclick="exitDisplayMode()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium py-1.5 px-4 rounded-lg transition-all text-sm flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Back to Editor
+            </button>
+        </div>
+
+        <!-- 主內容區 -->
+        <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 transition-all duration-300" id="mainContainer">
+            
+            <!-- 列印與展示時顯示的標題 -->
+            <div id="displayTitleArea" class="hidden print:block text-center mb-8">
+                <h1 class="text-3xl font-bold text-slate-900">Special Exam Room Timetable</h1>
+                <p class="text-slate-500 mt-2">Exam Date: <span id="printDate" class="underline font-bold"></span> | Responsible Teacher: _________________</p>
+            </div>
+
+            <!-- 主柵格版面 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8" id="gridContainer">
+                
+                <!-- 左側：輸入與設定區 -->
+                <div class="lg:col-span-1 space-y-6 no-print" id="leftFormPanel">
+                    
+                    <!-- 日期設定卡片 -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
+                            <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-md">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </span>
+                            <h2 class="text-sm font-bold text-slate-900">📅 Select Exam Date</h2>
+                        </div>
+                        <input type="date" id="examDateInput" onchange="updateExamDate()"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm font-semibold text-slate-700 bg-slate-50">
+                    </div>
+
+                    <!-- 新增試卷卡片 -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <div class="flex items-center gap-2 pb-4 mb-4 border-b border-slate-100">
+                            <span class="p-1.5 bg-blue-50 text-blue-600 rounded-md">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </span>
+                            <h2 class="text-lg font-bold text-slate-900" id="formTitle">Add Exam & Candidate</h2>
+                        </div>
+
+                        <form id="examForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                            <input type="hidden" id="editIndex" value="-1">
+                            
+                            <!-- 科目 -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Subject Name</label>
+                                <input type="text" id="subject" required placeholder="e.g., English, Mathematics" 
+                                       class="w-full px-3.5 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm">
+                            </div>
+
+                            <!-- 試卷 -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Paper / Class / Candidate Info</label>
+                                <input type="text" id="paper" required placeholder="e.g., Paper 1 (Reading)" 
+                                       class="w-full px-3.5 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm">
+                            </div>
+
+                            <!-- 加時比例選擇器 -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Extra Time Ratio</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <input type="radio" id="percent25" name="extraPercentage" value="25" checked class="peer hidden" onchange="calculatePreview()">
+                                        <label for="percent25" class="flex items-center justify-center py-2 px-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-xs font-bold text-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 select-none">
+                                            Extra 25%
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <input type="radio" id="percent15" name="extraPercentage" value="15" class="peer hidden" onchange="calculatePreview()">
+                                        <label for="percent15" class="flex items-center justify-center py-2 px-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-xs font-bold text-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 select-none">
+                                            Extra 15%
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 時間輸入與計算機 -->
+                            <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Original Start</label>
+                                    <input type="time" id="startTime" required oninput="calculatePreview()"
+                                           class="w-full px-2 py-1.5 rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Original End</label>
+                                    <input type="time" id="endTime" required oninput="calculatePreview()"
+                                           class="w-full px-2 py-1.5 rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                </div>
+                            </div>
+
+                            <!-- 計算預覽區 -->
+                            <div id="previewBox" class="bg-blue-50 border border-blue-100 rounded-xl p-4 hidden">
+                                <h3 class="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2">⚡ Live Calculation Preview</h3>
+                                <div class="grid grid-cols-2 gap-y-2 text-xs text-blue-900">
+                                    <div>Original Duration: <span id="prevOrigDur" class="font-bold">--</span></div>
+                                    <div>Time Added: <span id="prevExtraTime" class="font-bold text-indigo-600">--</span></div>
+                                    <div class="col-span-2 pt-1.5 border-t border-blue-200/60 mt-1 flex justify-between items-center">
+                                        <span>Extended End Time:</span>
+                                        <span id="prevNewEnd" class="text-sm font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">--:--</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 提交與取消 -->
+                            <div class="flex gap-2 pt-2">
+                                <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg text-sm transition-all">
+                                    Cancel
+                                </button>
+                                <button type="submit" id="submitBtn" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm transition-all shadow-sm">
+                                    Add to Schedule
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 快速工具箱 -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                        <h3 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">📥 Import & Data Management</h3>
+                        
+                        <!-- 檔案匯出組 -->
+                        <div class="space-y-2">
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Export Timetable</label>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <button onclick="exportToCSV()" class="py-2.5 px-3 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 rounded-lg font-bold transition-all text-center flex items-center justify-center gap-1">
+                                    🟢 Export CSV (Excel)
+                                </button>
+                                <button onclick="exportData()" class="py-2.5 px-3 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-medium transition-all text-center">
+                                    Backup JSON
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 檔案匯入組 -->
+                        <div class="space-y-2">
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Import / Restore Backup (Supports CSV or JSON)</label>
+                            <button onclick="document.getElementById('importFileInput').click()" class="w-full py-2 px-3 border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50 text-slate-600 hover:text-blue-700 rounded-xl font-medium transition-all text-xs text-center flex items-center justify-center gap-1.5 cursor-pointer">
+                                📤 Click to Upload File
+                            </button>
+                            <input type="file" id="importFileInput" class="hidden" onchange="handleFileImport(event)" accept=".csv,.json">
+                        </div>
+
+                        <!-- 清空數據 -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <button onclick="triggerClearAllModal()" class="w-full py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg font-medium transition-all text-xs text-center">
+                                Clear All Data
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 右側：時間表清單與視覺化圖表 -->
+                <div class="lg:col-span-2 space-y-6" id="rightDisplayPanel">
+
+                    <!-- 互動式甘特圖時間軸 -->
+                    <div id="timelineCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 print-card">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-4 mb-4 border-b border-slate-100">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">📊 Special Exam Room Timeline</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Blue represents "Original Exam Time", Purple represents "Extra Time Extension"</p>
+                            </div>
+                            <div class="flex gap-3 text-xs no-print">
+                                <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 bg-blue-500 rounded-sm inline-block"></span> Original Time</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 bg-indigo-400 rounded-sm inline-block"></span> Extra Time</span>
+                            </div>
+                        </div>
+
+                        <!-- 甘特圖渲染容器 -->
+                        <div class="overflow-x-auto">
+                            <div class="min-w-[600px] space-y-6 py-2" id="timelineContainer">
+                                <!-- JS 動態生成 -->
+                                <div class="text-center py-8 text-slate-400 text-sm">
+                                    No data available. Fill in the form or click "Load Sample Data" to begin.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 考試詳情列表 -->
+                    <div id="tableListCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 print-card transition-all duration-300">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 mb-4 border-b border-slate-100">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2" id="tableTitleText">
+                                    📋 Special Exam Room Schedule List
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5 no-print" id="tableSubtitleText">Includes pen-switching alerts, 15-minute and 5-minute remaining warnings</p>
+                            </div>
+                            <div class="flex gap-2 w-full sm:w-auto justify-end no-print">
+                                <span id="examCountBadge" class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center">
+                                    0 Exams Total
+                                </span>
+                                <!-- 切換展示模式按鈕 -->
+                                <button id="toggleDisplayBtn" onclick="enterDisplayMode()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-1.5 px-3.5 rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-sm">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                    🖥️ Display Mode
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 表格 -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse" id="mainDisplayTable">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-slate-400 text-xs font-semibold tracking-wider" id="tableHeaderRow">
+                                        <th class="py-3 px-2">Subject & Paper</th>
+                                        <th class="py-3 px-2 text-center">Start Time</th>
+                                        <th class="py-3 px-2 text-center text-emerald-600 bg-emerald-50/30 font-medium">Pen-Switching</th>
+                                        <th class="py-3 px-2 text-center text-amber-600 bg-amber-50/30 font-medium">Last 15 Mins</th>
+                                        <th class="py-3 px-2 text-center text-red-600 bg-red-50/30 font-medium">Last 5 Mins</th>
+                                        <th class="py-3 px-2 text-center text-indigo-700 bg-indigo-50/60 font-bold">Extended End Time</th>
+                                        <th class="py-3 px-2 text-right no-print">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="examTableBody" class="text-sm divide-y divide-slate-100 text-slate-700">
+                                    <!-- JS 動態插入 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer id="footerPanel" class="bg-white border-t border-slate-200 mt-20 py-6 no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400 space-y-1">
+            <p>© 2026 Special Exam Room Schedule Planner - For Professional Academic Use Only</p>
+            <p>Formula: Extended End Time = Start Time + Round(Original Duration × Extra Time Ratio)</p>
+        </div>
+    </footer>
+
+    <!-- 客製化彈出對話框：延後時間 (Delay Modal) -->
+    <div id="delayModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 transform transition-all scale-95 opacity-0 duration-200" id="delayModalContainer">
+            <div class="p-6">
+                <!-- 標題與圖示 -->
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900" id="delayModalTitle">Postpone Start Time</h3>
+                        <p class="text-xs text-slate-500 mt-0.5" id="delayModalSubtitle">This will automatically adjust all timings for this exam.</p>
+                    </div>
+                </div>
+
+                <!-- 延後調整區 -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                            Enter minutes to postpone (negative value to advance)
+                        </label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <input type="number" id="delayMinutesInput" value="15" step="1"
+                                   class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-2xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-medium">mins</span>
+                        </div>
+                    </div>
+
+                    <!-- 快速增加按鈕 -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="adjustDelayInput(5)" class="py-2 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg text-xs font-bold text-slate-700 transition-all">+5</button>
+                        <button onclick="adjustDelayInput(10)" class="py-2 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg text-xs font-bold text-slate-700 transition-all">+10</button>
+                        <button onclick="adjustDelayInput(15)" class="py-2 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg text-xs font-bold text-slate-700 transition-all">+15</button>
+                        <button onclick="adjustDelayInput(30)" class="py-2 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg text-xs font-bold text-slate-700 transition-all">+30</button>
+                    </div>
+
+                    <!-- 即時影響預估 -->
+                    <div class="bg-indigo-50 border border-indigo-100/50 rounded-xl p-3.5 space-y-1.5 text-xs text-indigo-900">
+                        <div class="font-semibold mb-1">⏰ Postponement Preview:</div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Original Plan:</span>
+                            <span id="delayPreviewOriginal" class="font-mono">08:00 - 09:30</span>
+                        </div>
+                        <div class="flex justify-between pt-1 border-t border-indigo-200/40">
+                            <span class="font-medium text-indigo-700">Adjusted Plan:</span>
+                            <span id="delayPreviewNew" class="font-mono font-bold text-indigo-700">08:15 - 09:45</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 動作按鈕 -->
+                <div class="flex gap-3 mt-6">
+                    <button onclick="closeDelayModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm transition-all">
+                        Cancel
+                    </button>
+                    <button onclick="confirmApplyDelay()" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-sm transition-all shadow-sm">
+                        Apply Postponement
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客製化彈出對話框：一般確認通知 (Confirmation Modal) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 transform transition-all scale-95 opacity-0 duration-200" id="confirmModalContainer">
+            <div class="p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <span id="confirmIconContainer" class="p-2.5 rounded-xl">
+                        <!-- 靜態插入 -->
+                    </span>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900" id="confirmTitle">Confirm Action</h3>
+                    </div>
+                </div>
+                <p class="text-sm text-slate-600 mb-6 leading-relaxed" id="confirmDescription">Are you sure you want to proceed? This action cannot be undone.</p>
+                <div class="flex gap-3">
+                    <button onclick="closeConfirmModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm transition-all">
+                        Cancel
+                    </button>
+                    <button id="confirmExecuteBtn" class="flex-1 py-2 text-white font-medium rounded-xl text-sm transition-all shadow-sm">
+                        Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS 核心邏輯 -->
+    <script>
+        // 初始化考卷數據
+        let exams = [];
+        let activeDelayIndex = -1;
+
+        // 頁面載入時初始化
+        window.onload = function() {
+            // 設定今日日期為預設考試日期
+            const today = new Date();
+            const dateString = today.toISOString().slice(0, 10);
+            
+            // 從 LocalStorage 載入數據
+            const savedExams = localStorage.getItem('special_exams');
+            const savedDate = localStorage.getItem('special_exam_date');
+            
+            if (savedDate) {
+                document.getElementById('examDateInput').value = savedDate;
+            } else {
+                document.getElementById('examDateInput').value = dateString;
+            }
+            
+            if (savedExams) {
+                exams = JSON.parse(savedExams);
+            }
+            
+            updateExamDate();
+            renderAll();
+
+            // 監聽延後輸入框的即時變化
+            document.getElementById('delayMinutesInput').addEventListener('input', updateDelayModalPreview);
+        };
+
+        // 更新考試日期
+        function updateExamDate() {
+            const inputDate = document.getElementById('examDateInput').value;
+            localStorage.setItem('special_exam_date', inputDate);
+            
+            if (inputDate) {
+                const formattedDate = new Date(inputDate).toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric', 
+                    weekday: 'long' 
+                });
+                document.getElementById('printDate').innerText = formattedDate;
+                document.getElementById('displayHeaderDate').innerText = formattedDate;
+            } else {
+                document.getElementById('printDate').innerText = "--";
+                document.getElementById('displayHeaderDate').innerText = "--";
+            }
+        }
+
+        // 進入大螢幕展示模式
+        function enterDisplayMode() {
+            document.getElementById('topHeader').classList.add('hidden');
+            document.getElementById('leftFormPanel').classList.add('hidden');
+            document.getElementById('timelineCard').classList.add('hidden');
+            document.getElementById('footerPanel').classList.add('hidden');
+
+            document.getElementById('displayModeHeader').classList.remove('hidden');
+            document.getElementById('displayTitleArea').classList.remove('hidden', 'print:block');
+
+            const mainContainer = document.getElementById('mainContainer');
+            mainContainer.classList.remove('max-w-7xl');
+            mainContainer.classList.add('max-w-full', 'px-6', 'sm:px-12', 'lg:px-16');
+
+            const gridContainer = document.getElementById('gridContainer');
+            gridContainer.classList.remove('lg:col-span-2', 'lg:grid-cols-3');
+            gridContainer.classList.add('grid-cols-1');
+
+            const rightDisplayPanel = document.getElementById('rightDisplayPanel');
+            rightDisplayPanel.classList.remove('lg:col-span-2');
+
+            document.getElementById('tableTitleText').className = "text-3xl font-extrabold text-indigo-900 tracking-wide flex items-center gap-3";
+            document.getElementById('tableSubtitleText').className = "text-sm text-slate-500 mt-2 font-medium";
+            
+            renderTable(true);
+        }
+
+        // 離開展示模式
+        function exitDisplayMode() {
+            document.getElementById('topHeader').classList.remove('hidden');
+            document.getElementById('leftFormPanel').classList.remove('hidden');
+            document.getElementById('timelineCard').classList.remove('hidden');
+            document.getElementById('footerPanel').classList.remove('hidden');
+
+            document.getElementById('displayModeHeader').classList.add('hidden');
+            document.getElementById('displayTitleArea').classList.add('hidden');
+            document.getElementById('displayTitleArea').classList.add('print:block');
+
+            const mainContainer = document.getElementById('mainContainer');
+            mainContainer.classList.remove('max-w-full', 'px-6', 'sm:px-12', 'lg:px-16');
+            mainContainer.classList.add('max-w-7xl');
+
+            const gridContainer = document.getElementById('gridContainer');
+            gridContainer.classList.remove('grid-cols-1');
+            gridContainer.classList.add('lg:grid-cols-3');
+
+            const rightDisplayPanel = document.getElementById('rightDisplayPanel');
+            rightDisplayPanel.classList.add('lg:col-span-2');
+
+            document.getElementById('tableTitleText').className = "text-lg font-bold text-slate-900 flex items-center gap-2";
+            document.getElementById('tableSubtitleText').className = "text-xs text-slate-500 mt-0.5 no-print";
+
+            renderTable(false);
+        }
+
+        // 時間轉換輔助函數
+        function timeToMinutes(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function minutesToTime(mins) {
+            let normalizedMins = mins % (24 * 60);
+            if (normalizedMins < 0) {
+                normalizedMins += 24 * 60;
+            }
+            const h = Math.floor(normalizedMins / 60);
+            const m = normalizedMins % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function addMinutesToTime(timeStr, mins) {
+            const currentMins = timeToMinutes(timeStr);
+            return minutesToTime(currentMins + mins);
+        }
+
+        // 核心加時算法，已支援動態百分比 (25% 或 15%)
+        function performTimeCalculation(startStr, endStr, percentage = 25) {
+            if (!startStr || !endStr) return null;
+            
+            const startMins = timeToMinutes(startStr);
+            let endMins = timeToMinutes(endStr);
+            
+            if (endMins < startMins) {
+                endMins += 24 * 60;
+            }
+            
+            const originalDuration = endMins - startMins;
+            // 根據選定的百分比進行進位計算
+            const extraDuration = Math.round(originalDuration * (percentage / 100));
+            const extendedDuration = originalDuration + extraDuration;
+            const newEndMins = startMins + extendedDuration;
+            
+            return {
+                originalDuration,
+                extraDuration,
+                extendedDuration,
+                newEndMins,
+                newEndStr: minutesToTime(newEndMins)
+            };
+        }
+
+        // 預覽計算時獲取選取中的百分比振鈕
+        function calculatePreview() {
+            const start = document.getElementById('startTime').value;
+            const end = document.getElementById('endTime').value;
+            const previewBox = document.getElementById('previewBox');
+            
+            const percentageElement = document.querySelector('input[name="extraPercentage"]:checked');
+            const percentage = percentageElement ? parseInt(percentageElement.value) : 25;
+
+            if (start && end) {
+                const calc = performTimeCalculation(start, end, percentage);
+                if (calc) {
+                    document.getElementById('prevOrigDur').innerText = `${calc.originalDuration} mins`;
+                    document.getElementById('prevExtraTime').innerText = `+${calc.extraDuration} mins (${percentage}%)`;
+                    document.getElementById('prevNewEnd').innerText = calc.newEndStr;
+                    previewBox.classList.remove('hidden');
+                }
+            } else {
+                previewBox.classList.add('hidden');
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const subject = document.getElementById('subject').value.trim();
+            const paper = document.getElementById('paper').value.trim();
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const editIndex = parseInt(document.getElementById('editIndex').value);
+            
+            // 獲取表單中選取的加時百分比
+            const percentageElement = document.querySelector('input[name="extraPercentage"]:checked');
+            const percentage = percentageElement ? parseInt(percentageElement.value) : 25;
+
+            const calc = performTimeCalculation(startTime, endTime, percentage);
+            if (!calc) return;
+
+            const examData = {
+                subject,
+                paper,
+                room: "Special Room",
+                startTime,
+                endTime,
+                extraPercentage: percentage, // 保存百分比設定
+                originalDuration: calc.originalDuration,
+                extraDuration: calc.extraDuration,
+                extendedDuration: calc.extendedDuration,
+                newEndTime: calc.newEndStr,
+                delayMinutes: 0
+            };
+
+            if (editIndex === -1) {
+                exams.push(examData);
+            } else {
+                const prevDelay = exams[editIndex].delayMinutes || 0;
+                examData.delayMinutes = prevDelay;
+                if (prevDelay > 0) {
+                    examData.startTime = addMinutesToTime(examData.startTime, prevDelay);
+                    examData.endTime = addMinutesToTime(examData.endTime, prevDelay);
+                    examData.newEndTime = addMinutesToTime(examData.newEndTime, prevDelay);
+                }
+                exams[editIndex] = examData;
+            }
+
+            saveAndRender();
+            resetForm();
+        }
+
+        // 綜合渲染與儲存
+        function saveAndRender() {
+            localStorage.setItem('special_exams', JSON.stringify(exams));
+            renderAll();
+        }
+
+        function renderAll() {
+            const isDisplay = !document.getElementById('displayModeHeader').classList.contains('hidden');
+            renderTable(isDisplay);
+            renderTimeline();
+            
+            document.getElementById('examCountBadge').innerText = `${exams.length} Exams Total`;
+        }
+
+        // 渲染表格 (無特別室欄位)
+        function renderTable(isDisplayMode = false) {
+            const tbody = document.getElementById('examTableBody');
+            tbody.innerHTML = '';
+
+            const tableHeaderRow = document.getElementById('tableHeaderRow');
+            if (isDisplayMode) {
+                tableHeaderRow.innerHTML = `
+                    <th class="py-5 px-4 text-base font-bold">Subject & Paper</th>
+                    <th class="py-5 px-4 text-center text-base font-bold">Start Time</th>
+                    <th class="py-5 px-4 text-center text-emerald-700 bg-emerald-50 text-base font-bold">Pen-Switching</th>
+                    <th class="py-5 px-4 text-center text-amber-600 bg-amber-50/40 text-base font-bold">Last 15 Mins</th>
+                    <th class="py-5 px-4 text-center text-red-600 bg-red-50/40 text-base font-bold">Last 5 Mins</th>
+                    <th class="py-5 px-4 text-center text-indigo-700 bg-indigo-50/80 text-lg font-black">Extended End Time</th>
+                `;
+            } else {
+                tableHeaderRow.innerHTML = `
+                    <th class="py-3 px-2">Subject & Paper</th>
+                    <th class="py-3 px-2 text-center">Start Time</th>
+                    <th class="py-3 px-2 text-center text-emerald-600 bg-emerald-50/30 font-medium">Pen-Switching</th>
+                    <th class="py-3 px-2 text-center text-amber-600 bg-amber-50/30 font-medium">Last 15 Mins</th>
+                    <th class="py-3 px-2 text-center text-red-600 bg-red-50/30 font-medium">Last 5 Mins</th>
+                    <th class="py-3 px-2 text-center text-indigo-700 bg-indigo-50/60 font-bold">Extended End Time</th>
+                    <th class="py-3 px-2 text-right no-print">Actions</th>
+                `;
+            }
+
+            if (exams.length === 0) {
+                const colSpanCount = isDisplayMode ? 6 : 7;
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="${colSpanCount}" class="text-center py-12 text-slate-400">
+                            No exams scheduled. Add a new exam or load sample data to begin.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // 按開始時間排序
+            const sortedExams = [...exams].map((item, index) => ({ ...item, originalIndex: index }));
+            sortedExams.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+            sortedExams.forEach(item => {
+                const tr = document.createElement('tr');
+                
+                if (isDisplayMode) {
+                    tr.className = "hover:bg-slate-50/80 transition-colors border-b border-slate-200 text-lg py-5";
+                } else {
+                    tr.className = "hover:bg-slate-50/80 transition-colors text-sm";
+                }
+                
+                const delayBadge = item.delayMinutes && item.delayMinutes > 0
+                    ? `<span class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        ⏱️ Delayed +${item.delayMinutes} mins
+                       </span>`
+                    : '';
+
+                // 加時百分比標籤
+                const pctVal = item.extraPercentage || 25;
+                const pctColor = pctVal === 15 ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                const pctBadge = `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold border ${pctColor}">
+                    Extra ${pctVal}%
+                </span>`;
+
+                const finalEndMins = timeToMinutes(item.newEndTime);
+                const last15MinsStr = minutesToTime(finalEndMins - 15);
+                const last5MinsStr = minutesToTime(finalEndMins - 5);
+
+                const subjectCell = isDisplayMode
+                    ? `<td class="py-5 px-4">
+                        <div class="font-extrabold text-slate-900 text-xl">${item.subject}</div>
+                        <div class="text-sm font-semibold text-slate-500 mt-1">${item.paper}</div>
+                        <div class="flex gap-2 items-center mt-1">
+                            ${pctBadge}
+                            ${delayBadge}
+                        </div>
+                       </td>`
+                    : `<td class="py-3.5 px-2">
+                        <div class="font-bold text-slate-800">${item.subject}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${item.paper}</div>
+                        <div class="flex gap-1.5 items-center mt-1">
+                            ${pctBadge}
+                            ${delayBadge}
+                        </div>
+                       </td>`;
+
+                const startCell = isDisplayMode
+                    ? `<td class="py-5 px-4 text-center font-extrabold text-slate-800 text-xl tracking-wider">${item.startTime}</td>`
+                    : `<td class="py-3.5 px-2 text-center font-bold text-slate-700 text-sm">${item.startTime}</td>`;
+
+                const switchPenCell = isDisplayMode
+                    ? `<td class="py-5 px-4 text-center bg-emerald-50 text-emerald-800 font-extrabold text-xl tracking-wider rounded">
+                        ${item.endTime}
+                        <span class="block text-xs text-emerald-600 font-bold mt-1">🔴 Pen-Switch</span>
+                       </td>`
+                    : `<td class="py-3.5 px-2 text-center bg-emerald-50/40 text-emerald-700 font-bold text-sm">
+                        ${item.endTime}
+                        <span class="block text-[10px] text-emerald-500 font-semibold mt-0.5">🔴 Pen-Switch</span>
+                       </td>`;
+
+                const last15Cell = isDisplayMode
+                    ? `<td class="py-5 px-4 text-center bg-amber-50/40 text-amber-800 font-extrabold text-xl tracking-wider">${last15MinsStr}</td>`
+                    : `<td class="py-3.5 px-2 text-center bg-amber-50/30 text-amber-700 font-bold text-sm">${last15MinsStr}</td>`;
+
+                const last5Cell = isDisplayMode
+                    ? `<td class="py-5 px-4 text-center bg-red-50/40 text-red-800 font-extrabold text-xl tracking-wider">${last5MinsStr}</td>`
+                    : `<td class="py-3.5 px-2 text-center bg-red-50/30 text-red-700 font-bold text-sm">${last5MinsStr}</td>`;
+
+                const finalTimeCell = isDisplayMode
+                    ? `<td class="py-5 px-4 text-center bg-indigo-100 text-indigo-950 font-black text-2xl tracking-wide rounded-r-lg">${item.newEndTime}</td>`
+                    : `<td class="py-3.5 px-2 text-center bg-indigo-50/40 text-indigo-800 font-extrabold text-base">${item.newEndTime}</td>`;
+
+                const actionCell = isDisplayMode ? '' : `
+                    <td class="py-3.5 px-2 text-right no-print">
+                        <div class="flex justify-end gap-1">
+                            <button onclick="openDelayModal(${item.originalIndex})" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-md transition-colors" title="Postpone / Delay Exam">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </button>
+                            <button onclick="editExam(${item.originalIndex})" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors" title="Edit">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button onclick="triggerDeleteModal(${item.originalIndex})" class="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Delete">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                tr.innerHTML = subjectCell + startCell + switchPenCell + last15Cell + last5Cell + finalTimeCell + actionCell;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 統一單一特別室的時間軸
+        function renderTimeline() {
+            const container = document.getElementById('timelineContainer');
+            container.innerHTML = '';
+
+            if (exams.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-sm">
+                        No data available. Fill in the form or click "Load Sample Data" to begin.
+                    </div>
+                `;
+                return;
+            }
+
+            let globalStart = 24 * 60;
+            let globalEnd = 0;
+
+            exams.forEach(exam => {
+                const s = timeToMinutes(exam.startTime);
+                const e = timeToMinutes(exam.newEndTime);
+                if (s < globalStart) globalStart = s;
+                if (e > globalEnd) globalEnd = e;
+            });
+
+            globalStart = Math.max(0, globalStart - 30);
+            globalEnd = Math.min(24 * 60, globalEnd + 30);
+            const totalRange = globalEnd - globalStart;
+
+            const roomDiv = document.createElement('div');
+            roomDiv.className = "border border-slate-100 rounded-xl bg-slate-50/50 p-4 relative";
+            
+            let roomTitleHTML = `
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-sm font-bold text-indigo-900 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 bg-indigo-600 rounded-full"></span>
+                        Special Exam Room Student Schedule
+                    </span>
+                    <span class="text-[11px] text-slate-400">Parallel Exams: ${exams.length}</span>
+                </div>
+            `;
+            
+            let rulerHTML = `<div class="relative h-5 border-b border-slate-200 mb-2 no-print text-[10px] text-slate-400">`;
+            const startHour = Math.floor(globalStart / 60);
+            const endHour = Math.ceil(globalEnd / 60);
+            for (let h = startHour; h <= endHour; h++) {
+                const posMins = h * 60;
+                if (posMins >= globalStart && posMins <= globalEnd) {
+                    const pct = ((posMins - globalStart) / totalRange) * 100;
+                    rulerHTML += `
+                        <span class="absolute" style="left: ${pct}%">
+                            <span class="border-l border-slate-300 h-2 inline-block"></span>
+                            <span class="-ml-2">${String(h).padStart(2, '0')}:00</span>
+                        </span>
+                    `;
+                }
+            }
+            rulerHTML += `</div>`;
+
+            let barsHTML = `<div class="space-y-2.5 relative">`;
+            
+            exams.forEach(exam => {
+                const startMins = timeToMinutes(exam.startTime);
+                const origEndMins = timeToMinutes(exam.endTime);
+                const finalEndMins = timeToMinutes(exam.newEndTime);
+
+                const startPct = ((startMins - globalStart) / totalRange) * 100;
+                const origDurationPct = ((origEndMins - startMins) / totalRange) * 100;
+                const extraDurationPct = ((finalEndMins - origEndMins) / totalRange) * 100;
+                const totalDurationPct = ((finalEndMins - startMins) / totalRange) * 100;
+
+                const borderStyle = 'border border-blue-100';
+
+                const delayedLabel = exam.delayMinutes && exam.delayMinutes > 0
+                    ? `⏱️ +${exam.delayMinutes}m`
+                    : '';
+
+                // 甘特圖紫色延伸段動態顯示其加時比例
+                const pctText = `+${exam.extraPercentage || 25}%`;
+
+                barsHTML += `
+                    <div class="relative group">
+                        <div class="relative h-10 w-full bg-slate-100 rounded-lg overflow-hidden flex ${borderStyle}">
+                            <div style="width: ${startPct}%" class="flex-shrink-0 h-full"></div>
+                            
+                            <!-- 原考試時間 (藍) -->
+                            <div style="width: ${origDurationPct}%" class="bg-blue-500 hover:bg-blue-600 transition-colors h-full flex items-center px-2 text-white text-xs font-semibold overflow-hidden whitespace-nowrap justify-between">
+                                <span class="truncate">${exam.subject} (${exam.paper})</span>
+                                <span class="text-[9px] bg-blue-700/40 px-1 py-0.5 rounded text-blue-100 flex-shrink-0 font-normal ml-1">${delayedLabel}</span>
+                            </div>
+                            
+                            <!-- 加時段 (紫) -->
+                            <div style="width: ${extraDurationPct}%" class="bg-indigo-400 hover:bg-indigo-500 transition-colors h-full flex items-center justify-center text-white text-xs font-bold overflow-hidden" title="Extra Time: +${exam.extraDuration} mins">
+                                <span>${pctText}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between text-[11px] text-slate-500 mt-1" style="margin-left: ${startPct}%; width: ${totalDurationPct}%">
+                            <span class="font-medium">${exam.startTime}</span>
+                            <div class="flex gap-1 items-center">
+                                <span class="text-indigo-600 font-bold">End Time: ${exam.newEndTime}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            barsHTML += `</div>`;
+            roomDiv.innerHTML = roomTitleHTML + rulerHTML + barsHTML;
+            container.appendChild(roomDiv);
+        }
+
+        // 修改與刪除
+        function editExam(index) {
+            const exam = exams[index];
+            
+            let originalStart = exam.startTime;
+            let originalEnd = exam.endTime;
+            if (exam.delayMinutes && exam.delayMinutes > 0) {
+                originalStart = addMinutesToTime(exam.startTime, -exam.delayMinutes);
+                originalEnd = addMinutesToTime(exam.endTime, -exam.delayMinutes);
+            }
+
+            document.getElementById('subject').value = exam.subject;
+            document.getElementById('paper').value = exam.paper;
+            document.getElementById('startTime').value = originalStart;
+            document.getElementById('endTime').value = originalEnd;
+            document.getElementById('editIndex').value = index;
+
+            // 修改時同步還原加時比例振鈕
+            const extraPct = exam.extraPercentage || 25;
+            if (extraPct === 15) {
+                document.getElementById('percent15').checked = true;
+            } else {
+                document.getElementById('percent25').checked = true;
+            }
+
+            document.getElementById('submitBtn').innerText = "Confirm Changes";
+            document.getElementById('formTitle').innerText = "📝 Edit Exam & Candidate";
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+            calculatePreview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('examForm').reset();
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('submitBtn').innerText = "Add to Schedule";
+            document.getElementById('formTitle').innerText = "Add Exam & Candidate";
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            document.getElementById('previewBox').classList.add('hidden');
+            
+            // 恢復預設加時 25% 振鈕
+            document.getElementById('percent25').checked = true;
+        }
+
+        // 備份與匯出 JSON 備份檔
+        function exportData() {
+            const dateStr = document.getElementById('examDateInput').value || new Date().toISOString().slice(0,10);
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exams, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Special_Exam_Scheduler_${dateStr}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        // 匯出為 Microsoft Excel (CSV) 檔案，完美支援 UTF-8 BOM
+        function exportToCSV() {
+            const dateStr = document.getElementById('examDateInput').value || new Date().toISOString().slice(0,10);
+            
+            // 加入 BOM 簽章 (\uFEFF)
+            let csvContent = "\uFEFF";
+            
+            // 建立 CSV 欄位標頭
+            csvContent += "Subject Name,Paper/Class/Candidate,Start Time,Pen-Switching Time,Extra Percentage,Last 15 Mins,Last 5 Mins,Extended End Time,Delay Minutes\n";
+            
+            const sortedExams = [...exams];
+            sortedExams.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+            sortedExams.forEach(item => {
+                const finalEndMins = timeToMinutes(item.newEndTime);
+                const last15MinsStr = minutesToTime(finalEndMins - 15);
+                const last5MinsStr = minutesToTime(finalEndMins - 5);
+                const extraPctText = `${item.extraPercentage || 25}%`;
+                
+                const escapedSubject = `"${item.subject.replace(/"/g, '""')}"`;
+                const escapedPaper = `"${item.paper.replace(/"/g, '""')}"`;
+                
+                csvContent += `${escapedSubject},${escapedPaper},${item.startTime},${item.endTime},${extraPctText},${last15MinsStr},${last5MinsStr},${item.newEndTime},${item.delayMinutes || 0}\n`;
+            });
+
+            // 觸發下載
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `Special_Exam_Scheduler_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 支援 CSV 及 JSON 的智能匯入系統
+        function handleFileImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            
+            if (file.name.endsWith('.json')) {
+                reader.onload = function(evt) {
+                    try {
+                        const parsed = JSON.parse(evt.target.result);
+                        if (Array.isArray(parsed)) {
+                            exams = parsed.map(item => ({
+                                ...item,
+                                extraPercentage: item.extraPercentage || 25,
+                                room: "Special Room"
+                            }));
+                            saveAndRender();
+                            alert("✅ Successfully restored and imported " + exams.length + " exam schedules from JSON backup!");
+                        } else {
+                            alert("❌ Incorrect backup format.");
+                        }
+                    } catch(err) {
+                        alert("❌ Error reading JSON: " + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            } else if (file.name.endsWith('.csv')) {
+                reader.onload = function(evt) {
+                    try {
+                        const text = evt.target.result;
+                        const lines = text.split('\n');
+                        const importedExams = [];
+                        
+                        for (let i = 1; i < lines.length; i++) {
+                            const line = lines[i].trim();
+                            if (!line) continue;
+                            
+                            // 解析 CSV 行
+                            const matches = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+                            const row = matches.map(val => val.replace(/^"|"$/g, '').trim());
+                            
+                            if (row.length >= 7) {
+                                const subject = row[0];
+                                const paper = row[1];
+                                const startTime = row[2];
+                                const endTime = row[3];
+                                
+                                // 解析比例
+                                let extraPct = 25;
+                                let delayMinutes = 0;
+                                
+                                if (row[4] && row[4].includes('%')) {
+                                    extraPct = parseInt(row[4].replace(/%/g, '')) || 25;
+                                    delayMinutes = parseInt(row[8]) || 0;
+                                } else {
+                                    delayMinutes = parseInt(row[7]) || 0;
+                                }
+                                
+                                const calc = performTimeCalculation(startTime, endTime, extraPct);
+                                if (calc) {
+                                    importedExams.push({
+                                        subject,
+                                        paper,
+                                        room: "Special Room",
+                                        startTime,
+                                        endTime,
+                                        extraPercentage: extraPct,
+                                        originalDuration: calc.originalDuration,
+                                        extraDuration: calc.extraDuration,
+                                        extendedDuration: calc.extendedDuration,
+                                        newEndTime: calc.newEndStr,
+                                        delayMinutes: delayMinutes
+                                    });
+                                }
+                            }
+                        }
+
+                        if (importedExams.length > 0) {
+                            exams = importedExams;
+                            saveAndRender();
+                            alert("✅ Successfully imported " + exams.length + " exam schedules from CSV file!");
+                        } else {
+                            alert("❌ No valid exam rows found in the CSV file.");
+                        }
+                    } catch(err) {
+                        alert("❌ Error parsing CSV: " + err.message);
+                    }
+                };
+                reader.readAsText(file, "UTF-8");
+            } else {
+                alert("❌ Unsupported file format. Please upload a .csv or .json file.");
+            }
+            e.target.value = '';
+        }
+
+        // --- 延後功能 Modal ---
+        function openDelayModal(index) {
+            activeDelayIndex = index;
+            const exam = exams[index];
+            
+            document.getElementById('delayMinutesInput').value = 15;
+            document.getElementById('delayModalTitle').innerText = `Postpone: ${exam.subject}`;
+            document.getElementById('delayModalSubtitle').innerText = `${exam.paper}`;
+
+            const modal = document.getElementById('delayModal');
+            const container = document.getElementById('delayModalContainer');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                container.classList.remove('scale-95', 'opacity-0');
+                container.classList.add('scale-100', 'opacity-100');
+            }, 10);
+
+            updateDelayModalPreview();
+        }
+
+        function adjustDelayInput(val) {
+            const input = document.getElementById('delayMinutesInput');
+            let current = parseInt(input.value) || 0;
+            input.value = current + val;
+            updateDelayModalPreview();
+        }
+
+        function updateDelayModalPreview() {
+            if (activeDelayIndex === -1) return;
+            const exam = exams[activeDelayIndex];
+            const mins = parseInt(document.getElementById('delayMinutesInput').value) || 0;
+
+            const prevDelay = exam.delayMinutes || 0;
+            const baseStart = addMinutesToTime(exam.startTime, -prevDelay);
+            const baseEnd = addMinutesToTime(exam.endTime, -prevDelay);
+
+            document.getElementById('delayPreviewOriginal').innerText = `${baseStart} - ${baseEnd}`;
+
+            const newStart = addMinutesToTime(baseStart, mins);
+            const newEnd = addMinutesToTime(baseEnd, mins);
+
+            document.getElementById('delayPreviewNew').innerText = `${newStart} - ${newEnd}`;
+        }
+
+        function confirmApplyDelay() {
+            if (activeDelayIndex === -1) return;
+            
+            const exam = exams[activeDelayIndex];
+            const mins = parseInt(document.getElementById('delayMinutesInput').value) || 0;
+
+            const prevDelay = exam.delayMinutes || 0;
+            exam.startTime = addMinutesToTime(exam.startTime, -prevDelay);
+            exam.endTime = addMinutesToTime(exam.endTime, -prevDelay);
+            exam.newEndTime = addMinutesToTime(exam.newEndTime, -prevDelay);
+
+            exam.startTime = addMinutesToTime(exam.startTime, mins);
+            exam.endTime = addMinutesToTime(exam.endTime, mins);
+            exam.newEndTime = addMinutesToTime(exam.newEndTime, mins);
+            exam.delayMinutes = mins;
+
+            closeDelayModal();
+            saveAndRender();
+        }
+
+        function closeDelayModal() {
+            const modal = document.getElementById('delayModal');
+            const container = document.getElementById('delayModalContainer');
+            container.classList.remove('scale-100', 'opacity-100');
+            container.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                activeDelayIndex = -1;
+            }, 150);
+        }
+
+        // --- 客製化確認 Modal ---
+        let confirmCallback = null;
+
+        function openConfirmModal(title, desc, isDanger, callback) {
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmDescription').innerText = desc;
+            
+            const iconContainer = document.getElementById('confirmIconContainer');
+            const executeBtn = document.getElementById('confirmExecuteBtn');
+            
+            if (isDanger) {
+                iconContainer.className = "p-2.5 bg-red-50 text-red-600 rounded-xl";
+                iconContainer.innerHTML = `
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                `;
+                executeBtn.className = "flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-xl text-sm transition-all shadow-sm";
+            } else {
+                iconContainer.className = "p-2.5 bg-yellow-50 text-yellow-600 rounded-xl";
+                iconContainer.innerHTML = `
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                `;
+                executeBtn.className = "flex-1 py-2 bg-yellow-500 hover:bg-yellow-600 text-slate-950 font-semibold rounded-xl text-sm transition-all shadow-sm";
+            }
+
+            confirmCallback = callback;
+
+            const modal = document.getElementById('confirmModal');
+            const container = document.getElementById('confirmModalContainer');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                container.classList.remove('scale-95', 'opacity-0');
+                container.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            const container = document.getElementById('confirmModalContainer');
+            container.classList.remove('scale-100', 'opacity-100');
+            container.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                confirmCallback = null;
+            }, 150);
+        }
+
+        document.getElementById('confirmExecuteBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        function triggerDeleteModal(index) {
+            const exam = exams[index];
+            openConfirmModal(
+                "Confirm Exam Deletion", 
+                `Are you sure you want to delete the exam schedule for "${exam.subject} (${exam.paper})"? This action cannot be undone.`, 
+                true, 
+                () => {
+                    exams.splice(index, 1);
+                    saveAndRender();
+                    resetForm();
+                }
+            );
+        }
+
+        function triggerClearAllModal() {
+            openConfirmModal(
+                "Confirm Clear All", 
+                "Warning! This will permanently remove all exam schedules in the workspace. Are you sure you want to proceed?", 
+                true, 
+                () => {
+                    exams = [];
+                    saveAndRender();
+                    resetForm();
+                }
+            );
+        }
+
+        function triggerSampleDataModal() {
+            openConfirmModal(
+                "Load Sample Data", 
+                "Loading sample data will replace all current exam schedules in your timeline. Do you want to proceed?", 
+                false, 
+                () => {
+                    loadSampleData();
+                }
+            );
+        }
+
+        // 載入示範數據 (英文版)
+        function loadSampleData() {
+            const sample = [
+                {
+                    subject: "English Language",
+                    paper: "Paper 1 (Reading) - 3 Candidates (+25% Extra Time)",
+                    room: "Special Room",
+                    startTime: "08:30",
+                    endTime: "10:00",
+                    extraPercentage: 25,
+                    originalDuration: 90,
+                    extraDuration: 23,
+                    extendedDuration: 113,
+                    newEndTime: "10:23",
+                    delayMinutes: 0
+                },
+                {
+                    subject: "English Language",
+                    paper: "Paper 2 (Writing) - 2 Candidates (+15% Extra Time)",
+                    room: "Special Room",
+                    startTime: "10:45",
+                    endTime: "12:45",
+                    extraPercentage: 15,
+                    originalDuration: 120,
+                    extraDuration: 18,
+                    extendedDuration: 138,
+                    newEndTime: "13:03",
+                    delayMinutes: 0
+                },
+                {
+                    subject: "Mathematics",
+                    paper: "Compulsory Part - 1 Candidate (+15% Extra Time)",
+                    room: "Special Room",
+                    startTime: "14:00",
+                    endTime: "16:00",
+                    extraPercentage: 15,
+                    originalDuration: 120,
+                    extraDuration: 18,
+                    extendedDuration: 138,
+                    newEndTime: "16:18",
+                    delayMinutes: 0
+                }
+            ];
+
+            exams = sample;
+            saveAndRender();
+        }
+    </script>
+</body>
+</html>
